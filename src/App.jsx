@@ -1,81 +1,85 @@
 
-import { use, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 import './App.css'
-import { Button } from './components/ui/button'
-import { Card, CardContent } from './components/ui/card'
-import { Input } from './components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
+import { TodoForm } from './components/TodoForm'
+import { CategoryFilter } from './components/CategoryFilter'
+import { TodoList } from './components/TodoList'
+import { ThemeToggle } from './components/ThemeToggle'
+//import { useLocalStorage } from './hooks/useLocalStorage';
 
 function App() {
-  const [tasks, setTasks] = useState([]);
-  const [taskInput, setTaskInput] = useState("");
-  const [editingIndex, setEditingIndex] = useState(null);
-  const [editingInput, setEditingInput] = useState("");
-  console.log(taskInput)
 
-  const addTask = () => {
-    if (taskInput.trim()) {
-      setTasks([...tasks, { title: taskInput }])
-      setTaskInput("");
+  const [todos, setTodos] = useState(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("todos"));
+      // Chuyển đổi chuỗi JSON thành kiểu mảng javascript
+      return stored || [];
+    } catch (error) {
+      console.log(error);
+      return [];
     }
+  });
+  // Tao custom hooks
+  //const [todos, setTodos] = useLocalStorage("todos", []);
+  const [selectCategory, setSelectCategory] = useState("All");
+
+  const categories = ['Work', 'Personal', 'Others'];
+
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos));
+    // chuyển todos kiểu mảng JavaScript thành chuỗi JSON string 
+  }, [todos]);
+
+  console.log(todos);
+
+  const addTodo = ({ title, category }) => {
+    const newTodo = {
+      id: Date.now(),
+      title,
+      category,
+      done: false
+    }
+    setTodos([...todos, newTodo])
   }
 
-  const startEditing = (index) =>{
-    setEditingIndex(index);
-    setEditingInput(tasks[index].title);
+  const updateTodo = (id, newTitle, newCategory) => {
+    setTodos(todos.map((todo) =>
+      todo.id == id ? { ...todo, title: newTitle, category: newCategory } : todo
+    )
+    )
   }
 
-  const updateTask = () => {
-  if (editingInput.trim()) {
-    const updatedTasks = [...tasks];
-    updatedTasks[editingIndex].title = editingInput;
-    setTasks(updatedTasks);
-    setEditingIndex(null);
-    setEditingInput("");
+  const deleteTodo = (id) => {
+    setTodos(todos.filter((i) => i.id !== id))
   }
-};
-const deleteTask = (index) => {
-  const updatedTasks = tasks.filter((_, i) => i !== index);
-  setTasks(updatedTasks);
-};
+
+  const toggleDone = (id) => {
+    setTodos(todos.map((t) => (t.id === id) ? { ...t, done: !t.done } : t))
+    // done: !t.done: gán lại giá trị done thành ngược lại (true thành false, false thành true).
+  }
+
+  const filteredTodos = selectCategory === "All" ? todos : todos.filter((t) => t.category === selectCategory)
 
 
 
   return (
-    <div className='flex flex-col items-center justify-center min-h-screen bg-gray-100'>
-      <Card>
-        <CardContent className='p-6 space-y-5 w-100'>
-          <h1 className='text-2xl font-bold text-center'>Todo List</h1>
-          <div className='flex space-x-2 '>
-            <Input placeholder="Enter a task..." onChange={(e) => setTaskInput(e.target.value)} value={taskInput} />
-            <Button className="cursor-pointer" onClick={addTask}>Add</Button>
-          </div>
-          <div>
-            {tasks.map((task, index) => (
-              <div className='flex items-center bg-white p-2 rounded-md shadow'>
-                {editingIndex === index ? (
-                    <div>
-                      <Input onChange={(e) => setEditingInput(e.target.value)} value={editingInput}/>
-                      <Button onClick={updateTask}>Save</Button>
-                      <Button>Cancel</Button>
-                    </div>
-                ): (
-
-                <div key={index} className='flex items-center w-full'>
-                  <span className='flex-grow'>{task.title}</span>
-                  <div className='space-x-2'>
-                    <Button className="bg-blue-500 hover:bg-blue-300 cursor-pointer" onClick={() => startEditing(index)}>Update</Button>
-                    <Button variant="outline" className='text-red-500 border-red-500 hover:bg-red-100 cursor-pointer'
-                      onClick={() => deleteTask(index)}>Delete</Button>
-                  </div>
-                </div>
-                )
-              
-              }
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+    <div>
+      <ThemeToggle />
+      <div className='flex justify-center items-center h-screen'>
+        <div className='max-w-xl w-full'>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-primary">Todo App , Categories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TodoForm addToDo={addTodo} categories={categories} />
+              <CategoryFilter categories={categories} selected={selectCategory} setSelected={setSelectCategory} />
+              <TodoList todos={filteredTodos} toggleDone={toggleDone} deleteTodo={deleteTodo} updateTodo={updateTodo} categories={categories} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   )
 }
